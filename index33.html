@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ElectroShop — Clean Rebuild</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#ffffff;--accent:#0b6b00;--muted:#6b7280;--radius:12px}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial;color:#0f1724;background:var(--bg)}
+    header{background:var(--card);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 18px rgba(11,15,20,0.04);position:sticky;top:0;z-index:40}
+    .logo{font-weight:800}
+    .wrap{max-width:1100px;margin:20px auto;padding:0 18px}
+
+    /* hero */
+    .hero{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:center}
+    .hero-card{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:0 6px 18px rgba(11,15,20,0.04)}
+    .search{display:flex;gap:8px;margin-top:12px}
+    .search input{flex:1;padding:12px;border-radius:10px;border:1px solid #e6e9ee}
+    .btn{background:var(--accent);color:#fff;border:none;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+
+    /* grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:18px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(11,15,20,0.03);display:flex;flex-direction:column}
+    .card img{height:160px;object-fit:cover;border-radius:8px}
+    .card h3{margin:10px 0 6px;font-size:15px}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+
+    /* floating cart */
+    .cart-btn{position:fixed;right:18px;bottom:18px;background:#0f1724;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.35);cursor:pointer}
+
+    /* drawer */
+    .drawer{position:fixed;right:0;top:0;height:100%;width:420px;background:var(--card);box-shadow:-24px 0 48px rgba(2,6,23,0.12);transform:translateX(100%);transition:transform .28s ease;padding:16px;z-index:60}
+    .drawer.open{transform:none}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef2f6}
+    .cart-item img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+    .qty-controls{display:flex;gap:6px;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* checkout */
+    .field{margin-bottom:10px}
+    input[type=text], input[type=tel], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ee}
+    .confirm{background:#111;color:#fff;padding:12px;border-radius:8px;border:none;width:100%;cursor:pointer}
+
+    /* tiny animation helper */
+    .fade{opacity:0;transform:translateY(8px);transition:all .45s cubic-bezier(.2,.9,.2,1)}
+    .fade.in{opacity:1;transform:none}
+
+    @media (max-width:900px){ .hero{grid-template-columns:1fr} .drawer{width:100%} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">ElectroShop</div>
+    <div>
+      <button onclick="showSection('home')" class="small">Home</button>
+      <button onclick="showSection('catalog')" class="small">Catalog</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="home">
+      <div class="hero">
+        <div class="hero-card fade in">
+          <h1>Electronics — Fast local delivery</h1>
+          <p class="small">Phones, consoles, laptops, accessories. Shipping: Inside Casablanca (0 DH) — Hors Casablanca (+15 DH).</p>
+          <div class="search">
+            <input id="search" placeholder="Search products (type & wait)...">
+            <button class="btn" onclick="showSection('catalog')">Browse</button>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:10px">
+            <div style="flex:1;background:#fff;padding:10px;border-radius:10px;text-align:center">Free pickup in Casablanca</div>
+            <div style="flex:1;background:#fff;padding:10px;border-radius:10px;text-align:center">Secure confirmation call</div>
+          </div>
+        </div>
+        <div class="hero-card">
+          <img src="/mnt/data/original-daae01ae03375d390e5adbf586cc1b99.webp" alt="design" style="width:100%;border-radius:8px">
+        </div>
+      </div>
+
+      <h2 style="margin-top:20px">Featured</h2>
+      <div class="grid" id="featured"></div>
+    </section>
+
+    <section id="catalog" style="display:none">
+      <h2>Catalog</h2>
+      <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="applyFilter('all')">All</button>
+        <button class="btn" onclick="applyFilter('phones')">Phones</button>
+        <button class="btn" onclick="applyFilter('consoles')">Consoles</button>
+        <button class="btn" onclick="applyFilter('accessories')">Accessories</button>
+      </div>
+      <div class="grid" id="productGrid"></div>
+    </section>
+  </main>
+
+  <button class="cart-btn" onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
+
+  <aside class="drawer" id="drawer">
+    <h2>Your Cart</h2>
+    <div id="cartList"></div>
+
+    <hr style="border:none;border-top:1px solid #eef2f6;margin:12px 0">
+
+    <div class="field">
+      <input id="fullname" type="text" placeholder="Full name" />
+    </div>
+    <div class="field">
+      <input id="phone" type="tel" placeholder="Phone (06xx/07xx/05xx)" />
+    </div>
+    <div class="field">
+      <select id="city"><option value="casablanca">Casablanca</option><option value="hors">Hors Casablanca</option></select>
+    </div>
+
+    <!-- honeypot to reduce spam -->
+    <div style="display:none"><input id="hp" name="hp" placeholder="leave-empty" /></div>
+
+    <div style="margin-top:8px">Subtotal: <strong id="subtotal">0</strong> DH</div>
+    <div>Shipping: <strong id="shippingCost">0</strong> DH</div>
+    <div class="total" style="margin-top:6px">Total: <strong id="total">0</strong> DH</div>
+
+    <button id="confirmBtn" class="confirm" style="margin-top:8px">Confirm & WhatsApp</button>
+  </aside>
+
+  <script>
+    /* Clean rebuild single-file e-commerce demo
+       Features:
+       - Debounced search
+       - Product grid
+       - Persistent cart (localStorage)
+       - Drawer checkout
+       - Honeypot anti-spam
+       - Phone basic validation
+       - WhatsApp prefilled message (change business number below)
+    */
+
+    // CONFIG: change to your WhatsApp business number in international format (no +)
+    const BUSINESS_PHONE = '212600000000'; // <<< replace with your number
+
+    const PRODUCTS = [
+      {id:1,title:'Apple iPhone 15 Pro',price:12999,cat:'phones',img:'/mnt/data/original-82627bc35de52a1cd60079872b828a80.webp'},
+      {id:2,title:'Nintendo Switch',price:1699,cat:'consoles',img:'https://via.placeholder.com/600x400?text=Switch'},
+      {id:3,title:'Wireless Earbuds',price:699,cat:'accessories',img:'https://via.placeholder.com/600x400?text=Earbuds'},
+      {id:4,title:'Gaming Laptop',price:8999,cat:'laptops',img:'https://via.placeholder.com/600x400?text=Laptop'}
+    ];
+
+    // UTIL
+    const $ = id => document.getElementById(id);
+    function save(key, val){localStorage.setItem(key, JSON.stringify(val))}
+    function load(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+
+    // CART
+    function getCart(){return load('es_cart') || []}
+    function saveCart(c){save('es_cart', c); renderCartUI()}
+
+    function addToCart(id){const p = PRODUCTS.find(x=>x.id===id); if(!p) return; const c = getCart(); const item = c.find(i=>i.id===id); if(item) item.qty++; else c.push({id:p.id,title:p.title,price:p.price,img:p.img,qty:1}); saveCart(c); openCart();}
+
+    function changeQty(id, delta){const c = getCart(); const it = c.find(x=>x.id===id); if(!it) return; it.qty = Math.max(1, it.qty + delta); saveCart(c)}
+    function removeFromCart(id){let c = getCart(); c = c.filter(x=>x.id!==id); saveCart(c)}
+    function clearCart(){localStorage.removeItem('es_cart'); renderCartUI()}
+
+    function calcSubtotal(){return getCart().reduce((s,i)=>s + i.price*i.qty, 0)}
+
+    // RENDER
+    function renderProducts(filter='all', query=''){
+      const grid = $('productGrid'); if(!grid) return; grid.innerHTML = '';
+      const q = (query||'').toLowerCase();
+      PRODUCTS.filter(p=> (filter==='all'||p.cat===filter) && (p.title.toLowerCase().includes(q) || p.cat.includes(q))).forEach((p, idx)=>{
+        const el = document.createElement('div'); el.className='card fade';
+        el.innerHTML = `<img src="${p.img}" alt="${p.title}"><h3>${p.title}</h3><div class=\"meta\"><div class=\"price\">${p.price} DH</div></div><div style=\"margin-top:10px\"><button class=\"btn\" data-id=\"${p.id}\">Add to cart</button></div>`;
+        grid.appendChild(el);
+        setTimeout(()=>el.classList.add('in'), 40*idx);
+      });
+      // attach buttons
+      grid.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click', ()=> addToCart(Number(b.dataset.id))));
+    }
+
+    function renderFeatured(){const f=$('featured'); if(!f) return; f.innerHTML=''; PRODUCTS.slice(0,3).forEach((p, i)=>{const el=document.createElement('div'); el.className='card fade'; el.innerHTML=`<img src="${p.img}"><h3>${p.title}</h3><div class=\"meta\"><div class=\"price\">${p.price} DH</div></div><div style=\"margin-top:10px\"><button class=\"btn\" data-id=\"${p.id}\">Add to cart</button></div>`; f.appendChild(el); setTimeout(()=>el.classList.add('in'),80*i)}); f.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click', ()=> addToCart(Number(b.dataset.id)))); }
+
+    // CART UI
+    function renderCartUI(){ const list = $('cartList'); const cart = getCart(); $('cartCount').innerText = cart.reduce((s,i)=>s+i.qty,0);
+      list.innerHTML = '';
+      if(cart.length===0){ list.innerHTML='<p class="small">Your cart is empty</p>'; updateTotals(); return; }
+      cart.forEach(item=>{
+        const div = document.createElement('div'); div.className='cart-item';
+        div.innerHTML = `<img src="${item.img}"><div style=\"flex:1\"><strong>${item.title}</strong><p class=\"small\">${item.price} DH</p><div class=\"qty-controls\"><button data-action=\"dec\" data-id=\"${item.id}\">-</button><span style=\"margin:0 8px\">${item.qty}</span><button data-action=\"inc\" data-id=\"${item.id}\">+</button></div></div><div><button data-action=\"remove\" data-id=\"${item.id}\">Remove</button></div>`;
+        list.appendChild(div);
+      });
+      // attach handlers
+      list.querySelectorAll('button[data-action]').forEach(b=>b.addEventListener('click', ()=>{
+        const id = Number(b.dataset.id); const a = b.dataset.action;
+        if(a==='inc') changeQty(id, +1);
+        if(a==='dec') changeQty(id, -1);
+        if(a==='remove') removeFromCart(id);
+      }));
+      updateTotals();
+    }
+
+    function updateTotals(){ const sub = calcSubtotal(); $('subtotal').innerText = sub; const ship = document.querySelector('input[name=ship]:checked')?.value || ($('city')?.value==='hors' ? 'hors' : 'casablanca'); const sc = ship==='hors'?15:0; $('shippingCost').innerText = sc; $('total').innerText = sub + sc; }
+
+    // Drawer controls
+    function openCart(){ $('drawer').classList.add('open'); }
+    function closeCart(){ $('drawer').classList.remove('open'); }
+
+    // Debounce helper
+    function debounce(fn, wait=200){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), wait); } }
+
+    const performSearch = debounce(()=>{ const q = $('search')?.value || ''; renderProducts(currentFilter, q); });
+
+    // FILTER
+    let currentFilter = 'all';
+    function applyFilter(cat){ currentFilter = cat; const q = $('search')?.value || ''; renderProducts(currentFilter, q); showSection('catalog'); }
+
+    // PHONE validation
+    function isMoroccanPhone(phone){ const digits = phone.replace(/\D/g,''); return /^(06|07|05)/.test(digits) && digits.length===10; }
+
+    // HONEYPOT check and order confirm
+    function confirmOrder(){ const hp = $('hp').value.trim(); if(hp){ alert('Spam detected'); return; }
+      const name = $('fullname').value.trim(); const phone = $('phone').value.trim(); const city = $('city').value; if(!name || !phone){ alert('Fill name and phone'); return; }
+      if(!isMoroccanPhone(phone)){ if(!confirm('Phone number seems invalid. Continue anyway?')) return; }
+      const cart = getCart(); if(cart.length===0){ alert('Cart empty'); return; }
+      const shipText = city==='hors' ? 'Hors Casablanca (+15 DH)' : 'Inside Casablanca (0 DH)'; const total = calcSubtotal() + (city==='hors'?15:0);
+      const items = cart.map(i=>`${i.title} x${i.qty} = ${i.price*i.qty} DH`).join('%0A');
+      const msg = `Hello,%0AI would like to confirm my order.%0AName: ${encodeURIComponent(name)}%0APhone: ${encodeURIComponent(phone)}%0ACity: ${encodeURIComponent(city)}%0AShipping: ${encodeURIComponent(shipText)}%0AItems:%0A${items}%0ATotal: ${total} DH`;
+      if(confirm('We will open WhatsApp to send your order. Continue?')){
+        window.open(`https://wa.me/${BUSINESS_PHONE}?text=${msg}`,'_blank'); clearCart(); alert('Order sent. Our center will call to confirm.');}
+    }
+
+    function clearCart(){ clearCartLocal(); renderCartUI(); }
+    function clearCartLocal(){ localStorage.removeItem('es_cart'); }
+
+    // UI show/hide
+    function showSection(id){ document.querySelectorAll('main .wrap > section').forEach(s=>s.style.display='none'); const el = document.getElementById(id); if(el) el.style.display='block'; }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', ()=>{
+      renderProducts('all',''); renderFeatured(); renderCartUI();
+      const s = $('search'); if(s) s.addEventListener('input', performSearch);
+      $('confirmBtn').addEventListener('click', confirmOrder);
+      // update totals when city changes
+      $('city').addEventListener('change', updateTotals);
+    });
+
+    // expose minimal functions
+    window.addToCart = addToCart; window.openCart = openCart; window.showSection = showSection; window.applyFilter = applyFilter;
+  </script>
+</body>
+</html>
